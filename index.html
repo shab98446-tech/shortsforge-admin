@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ShortsForge Admin Panel — Keys, Plans &amp; Users</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #070b14; color: #f1f5f9; }
+    .glass { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .btn-grad { background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6); }
+    .btn-grad:hover { filter: brightness(1.08); }
+    .tab-active { background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(236,72,153,0.22)); border-color: #f59e0b !important; color: #fde68a !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-500/50 text-xs font-bold text-amber-200 shadow-2xl"></div>
+
+  <!-- Admin Login Gate -->
+  <div id="adminLockScreen" class="fixed inset-0 z-40 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-sm w-full p-6 border border-amber-500/40 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl btn-grad flex items-center justify-center text-xl shadow-lg">🛡️</div>
+        <div>
+          <h1 class="font-black text-lg text-white">ShortsForge Admin</h1>
+          <p class="text-xs text-slate-400">Owner Control Panel</p>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="inpAdminPin" class="block text-xs font-bold text-slate-300 mb-1">Admin Password / PIN</label>
+          <input id="inpAdminPin" type="password" placeholder="Enter PIN (Default: admin1234)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <button id="btnUnlockAdmin" type="button" class="w-full py-2.5 rounded-xl btn-grad text-sm font-extrabold text-white shadow-lg">🔓 Unlock Admin Panel</button>
+        <p class="text-[11px] text-slate-400 text-center">Default PIN: <strong class="text-amber-300">admin1234</strong> (Security tab se badal sakte hain)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 glass border-b border-slate-800/80 px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl btn-grad flex items-center justify-center text-lg shadow-md">🛡️</div>
+        <div>
+          <div class="font-black text-sm sm:text-base tracking-tight text-white">ShortsForge <span class="text-amber-400">Admin Panel</span></div>
+          <div class="text-[11px] text-slate-400">API Keys • ₹79/mo Plans • Pro Codes • Users</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="syncStatusBadge" class="px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">● Local Ready</span>
+        <button id="btnPushCloud" type="button" class="px-3 py-1.5 rounded-xl btn-grad text-xs font-extrabold text-white shadow-md">☁️ Sync Live</button>
+        <button id="btnLockNow" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">🔒 Lock</button>
+      </div>
+    </div>
+    <nav class="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+      <button type="button" data-tab="overview" class="admin-tab tab-active px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold whitespace-nowrap">📊 Overview</button>
+      <button type="button" data-tab="keys" class="admin-tab px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/70 text-slate-300 text-xs font-bold whitespace-nowrap">🔑 API Keys</button>
+      <button type="button" data-tab="plans" class="admin-tab px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/70 text-slate-300 text-xs font-bold whitespace-nowrap">👑 Plans &amp; Codes</button>
+      <button type="button" data-tab="users" class="admin-tab px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/70 text-slate-300 text-xs font-bold whitespace-nowrap">👥 Users &amp; Gmail</button>
+      <button type="button" data-tab="security" class="admin-tab px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/70 text-slate-300 text-xs font-bold whitespace-nowrap">⚙️ Cloud &amp; PIN</button>
+    </nav>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-5">
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">Total Users</div>
+          <div id="statUsers" class="text-2xl font-black text-white mt-1">0</div>
+          <div class="text-[11px] text-emerald-400 mt-0.5">Gmail Signups</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">Pro Subscribers</div>
+          <div id="statPro" class="text-2xl font-black text-amber-400 mt-1">0</div>
+          <div id="statRevenue" class="text-[11px] text-amber-200 mt-0.5">Est. ₹0 / mo</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">Active Pro Codes</div>
+          <div id="statCodes" class="text-2xl font-black text-pink-400 mt-1">2</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Ready to share</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400">Configured APIs</div>
+          <div id="statApis" class="text-2xl font-black text-cyan-400 mt-1">0 / 5</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Keys active</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="glass rounded-2xl p-4 lg:col-span-7">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-extrabold text-sm text-white">📈 User &amp; Plan Breakdown</h2>
+            <button id="btnRefreshOverview" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">🔄 Refresh</button>
+          </div>
+          <div class="relative h-64">
+            <canvas id="overviewChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-4 lg:col-span-5 flex flex-col justify-between space-y-3">
+          <div>
+            <h2 class="font-extrabold text-sm text-white mb-2">📢 Live App Notice / Banner</h2>
+            <p class="text-xs text-slate-400 mb-3">ShortsForge Studio के ऊपर यूजर को कोई मैसेज या ऑफर दिखाने के लिए यहाँ लिखें।</p>
+            <textarea id="inpNoticeText" rows="3" placeholder="e.g. 🎉 New! Get +10 Free Videos with VaultChat Pro App!" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+            <label class="flex items-center gap-2 mt-2.5 text-xs text-slate-300 cursor-pointer">
+              <input id="chkMaintenance" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-amber-500" />
+              <span>Enable Maintenance Mode (Pause exports temporarily)</span>
+            </label>
+          </div>
+          <button id="btnSaveNotice" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">💾 Save Notice &amp; Sync</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: API KEYS -->
+    <section id="tab-keys" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-black text-base text-white">🔑 AI &amp; Media API Keys</h2>
+            <p class="text-xs text-slate-400">यहाँ से सेव की गई API Keys सीधे ShortsForge Studio से कनेक्ट होती हैं (मेन ऐप में छुपी रहेंगी)।</p>
+          </div>
+          <button id="btnToggleKeysMask" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">👁️ Show / Hide Keys</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="keyOpenRouter" class="block text-xs font-bold text-slate-300 mb-1">OpenRouter AI Key (Script &amp; Scenes)</label>
+            <input id="keyOpenRouter" type="password" placeholder="sk-or-v1-..." class="api-secret-input w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+          </div>
+          <div>
+            <label for="keyElevenLabs" class="block text-xs font-bold text-slate-300 mb-1">ElevenLabs API Key (Natural AI Voice)</label>
+            <input id="keyElevenLabs" type="password" placeholder="xi-api-key..." class="api-secret-input w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+          </div>
+          <div>
+            <label for="keyPixabay" class="block text-xs font-bold text-slate-300 mb-1">Pixabay API Key (HD Stock Videos)</label>
+            <input id="keyPixabay" type="password" placeholder="Pixabay Key..." class="api-secret-input w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+          </div>
+          <div>
+            <label for="keyWorkerUrl" class="block text-xs font-bold text-slate-300 mb-1">Cloudflare Worker URL (Proxy / Relay)</label>
+            <input id="keyWorkerUrl" type="url" placeholder="https://your-worker.workers.dev" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label for="keyEmailHook" class="block text-xs font-bold text-slate-300 mb-1">Gmail Verification Webhook URL (Apps Script / EmailJS / Worker)</label>
+            <input id="keyEmailHook" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button id="btnSaveKeys" type="button" class="px-5 py-2.5 rounded-xl btn-grad text-xs font-extrabold text-white shadow-md">💾 Save All API Keys</button>
+          <button id="btnClearKeys" type="button" class="px-4 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-xs font-bold text-rose-200">🗑️ Clear Keys</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PLANS & CODES -->
+    <section id="tab-plans" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="glass rounded-2xl p-5 lg:col-span-6 space-y-3">
+          <h2 class="font-black text-base text-white">💳 Free Credits &amp; Monthly Plan Rules</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="cfgFreeSignup" class="block text-xs font-bold text-slate-300 mb-1">New Gmail Signup Free Videos</label>
+              <input id="cfgFreeSignup" type="number" min="0" value="5" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="cfgAppBonus" class="block text-xs font-bold text-slate-300 mb-1">VaultChat App Bonus Videos</label>
+              <input id="cfgAppBonus" type="number" min="0" value="10" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="cfgMonthlyPrice" class="block text-xs font-bold text-slate-300 mb-1">Monthly Plan Price (₹)</label>
+              <input id="cfgMonthlyPrice" type="number" min="1" value="79" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="cfgPlanDays" class="block text-xs font-bold text-slate-300 mb-1">Plan Validity (Days)</label>
+              <input id="cfgPlanDays" type="number" min="1" value="30" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <div>
+            <label for="cfgVaultChatWeb" class="block text-xs font-bold text-slate-300 mb-1">VaultChat App Website Link</label>
+            <input id="cfgVaultChatWeb" type="url" value="https://shab98446-tech.github.io/Vaultchat-v2/" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label for="cfgVaultChatApk" class="block text-xs font-bold text-slate-300 mb-1">VaultChat Direct APK Link</label>
+            <input id="cfgVaultChatApk" type="url" value="https://github.com/shab98446-tech/Vaultchat-v2/releases/latest/download/VaultChat.Pro.apk" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <button id="btnSavePlanRules" type="button" class="w-full py-2.5 rounded-xl btn-grad text-xs font-extrabold text-white">💾 Save Plan &amp; App Links</button>
+        </div>
+
+        <div class="glass rounded-2xl p-5 lg:col-span-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-black text-base text-white">🎟️ Pro Activation Codes</h2>
+            <button id="btnGenRandomCode" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-xs font-extrabold text-amber-300">⚡ Generate Code</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="inpNewProCode" type="text" placeholder="e.g. SAIF79VIP" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white uppercase" />
+            <button id="btnAddProCode" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">+ Add</button>
+          </div>
+          <div id="proCodesList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: USERS & GMAIL -->
+    <section id="tab-users" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-black text-base text-white">👥 Registered Users &amp; Gmail Verification</h2>
+            <p class="text-xs text-slate-400">यूजर को मैनुअल वेरीफाई करें, +10 बोनस दें या ₹79/mo Pro एक्टिवेट करें।</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="inpSearchUser" type="text" placeholder="Search email or name..." class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-white" />
+            <button id="btnAddDemoUser" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">+ Test User</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 pr-3">Name &amp; Gmail</th>
+                <th class="py-2 pr-3">Status</th>
+                <th class="py-2 pr-3">Code</th>
+                <th class="py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CLOUD & SECURITY -->
+    <section id="tab-security" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <h2 class="font-black text-base text-white">☁️ Firebase RTDB Live Sync</h2>
+          <p class="text-xs text-slate-400">आपका VaultChat वाला Firebase RTDB URL पहले से सेट है। "Sync Live" दबाने पर सेटिंग्स क्लाउड में सेव होंगी।</p>
+          <div>
+            <label for="cfgFirebaseUrl" class="block text-xs font-bold text-slate-300 mb-1">Firebase RTDB Base URL</label>
+            <input id="cfgFirebaseUrl" type="url" value="https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="flex gap-2">
+            <button id="btnPullCloud" type="button" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">⬇️ Pull from Cloud</button>
+            <button id="btnPushCloud2" type="button" class="flex-1 py-2 rounded-xl btn-grad text-xs font-extrabold text-white">⬆️ Push to Cloud</button>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5 space-y-3">
+          <h2 class="font-black text-base text-white">🔐 Change Admin PIN</h2>
+          <div>
+            <label for="inpNewPin" class="block text-xs font-bold text-slate-300 mb-1">New Admin Password / PIN</label>
+            <input id="inpNewPin" type="password" placeholder="Enter new PIN (min 4 chars)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <button id="btnUpdatePin" type="button" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-extrabold text-white">🔑 Update Admin PIN</button>
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+            <span>Export Full Config Backup (JSON)</span>
+            <button id="btnExportBackup" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">⬇️ Download JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const DEFAULT_FIREBASE = "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+    let chartInstance = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    function getStore(k, fallback = "") {
+      try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch (_e) { return fallback; }
+    }
+    function setStore(k, v) {
+      try { localStorage.setItem(k, String(v)); } catch (_e) {}
+    }
+
+    function getAdminConfig() {
+      const raw = getStore("sf_admin_config", "");
+      if (raw) {
+        try { return JSON.parse(raw); } catch (_e) {}
+      }
+      return {
+        freeSignup: 5,
+        appBonus: 10,
+        monthlyPrice: 79,
+        planDays: 30,
+        vaultChatWeb: "https://shab98446-tech.github.io/Vaultchat-v2/",
+        vaultChatApk: "https://github.com/shab98446-tech/Vaultchat-v2/releases/latest/download/VaultChat.Pro.apk",
+        proCodes: ["PRO2026", "SHORTSPRO"],
+        notice: "",
+        maintenance: false,
+        firebaseUrl: getStore("sf_firebase_url", DEFAULT_FIREBASE)
+      };
+    }
+
+    function saveAdminConfig(cfg) {
+      setStore("sf_admin_config", JSON.stringify(cfg));
+      setStore("sf_firebase_url", cfg.firebaseUrl || DEFAULT_FIREBASE);
+    }
+
+    function getUsersDB() {
+      try { return JSON.parse(getStore("sf_users_db", "{}") || "{}"); } catch (_e) { return {}; }
+    }
+    function saveUsersDB(db) {
+      setStore("sf_users_db", JSON.stringify(db));
+    }
+
+    // Unlock Gate
+    function tryUnlock() {
+      const pin = document.getElementById("inpAdminPin").value.trim();
+      const savedPin = getStore("sf_admin_pin", "admin1234");
+      if (pin === savedPin) {
+        document.getElementById("adminLockScreen").classList.add("hidden");
+        loadAllFields();
+        renderOverview();
+        showToast("🔓 Admin Panel Unlocked!");
+      } else {
+        showToast("⚠️ Wrong Admin PIN");
+      }
+    }
+    document.getElementById("btnUnlockAdmin").addEventListener("click", tryUnlock);
+    document.getElementById("inpAdminPin").addEventListener("keydown", e => {
+      if (e.key === "Enter") tryUnlock();
+    });
+    document.getElementById("btnLockNow").addEventListener("click", () => {
+      document.getElementById("inpAdminPin").value = "";
+      document.getElementById("adminLockScreen").classList.remove("hidden");
+    });
+
+    // Tab switching
+    document.querySelectorAll(".admin-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const t = btn.dataset.tab;
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById("tab-" + t).classList.remove("hidden");
+        document.querySelectorAll(".admin-tab").forEach(b => {
+          b.className = b.dataset.tab === t
+            ? "admin-tab tab-active px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold whitespace-nowrap"
+            : "admin-tab px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/70 text-slate-300 text-xs font-bold whitespace-nowrap";
+        });
+        if (t === "overview") renderOverview();
+        if (t === "users") renderUsersTable();
+        if (t === "plans") renderProCodes();
+      });
+    });
+
+    // Load fields from localStorage
+    function loadAllFields() {
+      document.getElementById("keyOpenRouter").value = getStore("sf_openrouter", "");
+      document.getElementById("keyElevenLabs").value = getStore("sf_elevenlabs", "");
+      document.getElementById("keyPixabay").value = getStore("sf_pixabay", "");
+      document.getElementById("keyWorkerUrl").value = getStore("sf_worker_url", "");
+      document.getElementById("keyEmailHook").value = getStore("sf_email_hook", "");
+
+      const cfg = getAdminConfig();
+      document.getElementById("cfgFreeSignup").value = cfg.freeSignup ?? 5;
+      document.getElementById("cfgAppBonus").value = cfg.appBonus ?? 10;
+      document.getElementById("cfgMonthlyPrice").value = cfg.monthlyPrice ?? 79;
+      document.getElementById("cfgPlanDays").value = cfg.planDays ?? 30;
+      document.getElementById("cfgVaultChatWeb").value = cfg.vaultChatWeb || "";
+      document.getElementById("cfgVaultChatApk").value = cfg.vaultChatApk || "";
+      document.getElementById("inpNoticeText").value = cfg.notice || "";
+      document.getElementById("chkMaintenance").checked = !!cfg.maintenance;
+      document.getElementById("cfgFirebaseUrl").value = cfg.firebaseUrl || DEFAULT_FIREBASE;
+
+      renderProCodes();
+      renderUsersTable();
+    }
+
+    // Overview & Chart
+    function renderOverview() {
+      const db = getUsersDB();
+      const users = Object.values(db);
+      const totalUsers = users.length;
+      const proUsers = users.filter(u => u.isPro).length;
+      const verifiedUsers = users.filter(u => u.verified).length;
+      const cfg = getAdminConfig();
+
+      const keyIds = ["sf_openrouter", "sf_elevenlabs", "sf_pixabay", "sf_worker_url", "sf_email_hook"];
+      const activeApis = keyIds.filter(k => getStore(k, "").trim().length > 3).length;
+
+      document.getElementById("statUsers").textContent = String(totalUsers);
+      document.getElementById("statPro").textContent = String(proUsers);
+      document.getElementById("statRevenue").textContent = `Est. ₹${proUsers * (cfg.monthlyPrice || 79)} / mo`;
+      document.getElementById("statCodes").textContent = String((cfg.proCodes || []).length);
+      document.getElementById("statApis").textContent = `${activeApis} / 5`;
+
+      const ctx = document.getElementById("overviewChart");
+      if (ctx && typeof Chart !== "undefined") {
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Total Users", "Verified Gmail", "Pro (₹79/mo)", "Active Codes", "API Keys"],
+            datasets: [{
+              label: "ShortsForge Metrics",
+              data: [totalUsers, verifiedUsers, proUsers, (cfg.proCodes || []).length, activeApis],
+              backgroundColor: ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#06b6d4"],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { color: "#94a3b8", stepSize: 1 }, grid: { color: "rgba(148,163,184,0.1)" } },
+              x: { ticks: { color: "#cbd5e1", font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+    document.getElementById("btnRefreshOverview").addEventListener("click", renderOverview);
+
+    // Save Notice
+    document.getElementById("btnSaveNotice").addEventListener("click", () => {
+      const cfg = getAdminConfig();
+      cfg.notice = document.getElementById("inpNoticeText").value.trim();
+      cfg.maintenance = document.getElementById("chkMaintenance").checked;
+      saveAdminConfig(cfg);
+      pushConfigToCloud();
+    });
+
+    // API Keys
+    let keysVisible = false;
+    document.getElementById("btnToggleKeysMask").addEventListener("click", () => {
+      keysVisible = !keysVisible;
+      document.querySelectorAll(".api-secret-input").forEach(inp => {
+        inp.type = keysVisible ? "text" : "password";
+      });
+    });
+
+    document.getElementById("btnSaveKeys").addEventListener("click", () => {
+      setStore("sf_openrouter", document.getElementById("keyOpenRouter").value.trim());
+      setStore("sf_elevenlabs", document.getElementById("keyElevenLabs").value.trim());
+      setStore("sf_pixabay", document.getElementById("keyPixabay").value.trim());
+      setStore("sf_worker_url", document.getElementById("keyWorkerUrl").value.trim());
+      setStore("sf_email_hook", document.getElementById("keyEmailHook").value.trim());
+      renderOverview();
+      showToast("✅ API Keys saved!");
+    });
+
+    document.getElementById("btnClearKeys").addEventListener("click", () => {
+      ["sf_openrouter", "sf_elevenlabs", "sf_pixabay", "sf_worker_url", "sf_email_hook"].forEach(k => setStore(k, ""));
+      loadAllFields();
+      renderOverview();
+      showToast("🗑️ All API Keys cleared");
+    });
+
+    // Plan Rules & Pro Codes
+    document.getElementById("btnSavePlanRules").addEventListener("click", () => {
+      const cfg = getAdminConfig();
+      cfg.freeSignup = Math.max(0, Number(document.getElementById("cfgFreeSignup").value) || 0);
+      cfg.appBonus = Math.max(0, Number(document.getElementById("cfgAppBonus").value) || 0);
+      cfg.monthlyPrice = Math.max(1, Number(document.getElementById("cfgMonthlyPrice").value) || 79);
+      cfg.planDays = Math.max(1, Number(document.getElementById("cfgPlanDays").value) || 30);
+      cfg.vaultChatWeb = document.getElementById("cfgVaultChatWeb").value.trim();
+      cfg.vaultChatApk = document.getElementById("cfgVaultChatApk").value.trim();
+      saveAdminConfig(cfg);
+      renderOverview();
+      showToast("✅ Plan rules & VaultChat links saved!");
+    });
+
+    function renderProCodes() {
+      const cfg = getAdminConfig();
+      const box = document.getElementById("proCodesList");
+      const codes = cfg.proCodes || [];
+      if (!codes.length) {
+        box.innerHTML = '<div class="text-xs text-slate-400">No active Pro codes. Add one above.</div>';
+        return;
+      }
+      box.innerHTML = codes.map((code, idx) => `
+        <div class="flex items-center justify-between rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2">
+          <div>
+            <span class="font-mono font-extrabold text-xs text-amber-300">${code}</span>
+            <span class="ml-2 text-[10px] text-emerald-400">₹${cfg.monthlyPrice || 79}/mo</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-copy-code="${code}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">📋 Copy</button>
+            <button type="button" data-del-code="${idx}" class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-[11px] font-bold text-rose-300">✕</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-copy-code]").forEach(b => {
+        b.addEventListener("click", () => {
+          const code = b.getAttribute("data-copy-code");
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(code).catch(() => {});
+          }
+          showToast("📋 Copied code: " + code);
+        });
+      });
+      box.querySelectorAll("[data-del-code]").forEach(b => {
+        b.addEventListener("click", () => {
+          const idx = Number(b.getAttribute("data-del-code"));
+          const c = getAdminConfig();
+          c.proCodes.splice(idx, 1);
+          saveAdminConfig(c);
+          renderProCodes();
+          renderOverview();
+          showToast("🗑️ Code removed");
+        });
+      });
+    }
+
+    document.getElementById("btnGenRandomCode").addEventListener("click", () => {
+      const rand = "SF79-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      document.getElementById("inpNewProCode").value = rand;
+    });
+
+    document.getElementById("btnAddProCode").addEventListener("click", () => {
+      const code = document.getElementById("inpNewProCode").value.trim().toUpperCase();
+      if (!code) return showToast("⚠️ Enter a code first");
+      const cfg = getAdminConfig();
+      cfg.proCodes = cfg.proCodes || [];
+      if (!cfg.proCodes.includes(code)) cfg.proCodes.push(code);
+      saveAdminConfig(cfg);
+      document.getElementById("inpNewProCode").value = "";
+      renderProCodes();
+      renderOverview();
+      showToast("🎟️ Added Pro code: " + code);
+    });
+
+    // Users Table
+    function renderUsersTable() {
+      const q = (document.getElementById("inpSearchUser").value || "").trim().toLowerCase();
+      const db = getUsersDB();
+      const list = Object.values(db).filter(u => !q || (u.email || "").toLowerCase().includes(q) || (u.name || "").toLowerCase().includes(q));
+      const tbody = document.getElementById("usersTableBody");
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">No users found yet. Signups from ShortsForge Studio appear here.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(u => `
+        <tr>
+          <td class="py-2.5 pr-3">
+            <div class="font-bold text-white">${u.name || "Creator"}</div>
+            <div class="text-[11px] text-slate-400">${u.email}</div>
+          </td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.verified ? "bg-emerald-950 text-emerald-300 border border-emerald-500/40" : "bg-amber-950 text-amber-300 border border-amber-500/40"}">${u.verified ? "✓ Verified" : "⏳ Pending"}</span>
+            ${u.isPro ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 PRO</span>' : ""}
+          </td>
+          <td class="py-2.5 pr-3 font-mono text-[11px] text-slate-300">${u.code || "-"}</td>
+          <td class="py-2.5 text-right space-x-1">
+            ${!u.verified ? `<button type="button" data-verify-user="${u.email}" class="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-[10px] font-bold text-white">Verify</button>` : ""}
+            <button type="button" data-pro-user="${u.email}" class="px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-[10px] font-bold text-white">${u.isPro ? "Revoke Pro" : "Make Pro"}</button>
+            <button type="button" data-del-user="${u.email}" class="px-2 py-1 rounded bg-rose-950 hover:bg-rose-900 text-[10px] font-bold text-rose-300">✕</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-verify-user]").forEach(b => {
+        b.addEventListener("click", () => {
+          const em = b.getAttribute("data-verify-user");
+          const d = getUsersDB();
+          if (d[em]) { d[em].verified = true; saveUsersDB(d); renderUsersTable(); renderOverview(); showToast("✅ Verified " + em); }
+        });
+      });
+      tbody.querySelectorAll("[data-pro-user]").forEach(b => {
+        b.addEventListener("click", () => {
+          const em = b.getAttribute("data-pro-user");
+          const d = getUsersDB();
+          if (d[em]) { d[em].isPro = !d[em].isPro; saveUsersDB(d); renderUsersTable(); renderOverview(); showToast("👑 Updated Pro status for " + em); }
+        });
+      });
+      tbody.querySelectorAll("[data-del-user]").forEach(b => {
+        b.addEventListener("click", () => {
+          const em = b.getAttribute("data-del-user");
+          const d = getUsersDB();
+          delete d[em];
+          saveUsersDB(d);
+          renderUsersTable();
+          renderOverview();
+          showToast("🗑️ Removed " + em);
+        });
+      });
+    }
+    document.getElementById("inpSearchUser").addEventListener("input", renderUsersTable);
+    document.getElementById("btnAddDemoUser").addEventListener("click", () => {
+      const d = getUsersDB();
+      const idx = Object.keys(d).length + 1;
+      const email = `creator${idx}@gmail.com`;
+      d[email] = { name: `Creator ${idx}`, email, pass: "demo", code: String(Math.floor(100000 + Math.random() * 900000)), verified: true, isPro: false };
+      saveUsersDB(d);
+      renderUsersTable();
+      renderOverview();
+      showToast("👤 Added test user: " + email);
+    });
+
+    // Cloud Sync (Firebase RTDB)
+    async function pushConfigToCloud() {
+      const cfg = getAdminConfig();
+      const base = (document.getElementById("cfgFirebaseUrl").value || DEFAULT_FIREBASE).trim().replace(/\/+$/, "");
+      cfg.firebaseUrl = base;
+      saveAdminConfig(cfg);
+      const payload = {
+        ...cfg,
+        keys: {
+          openrouter: getStore("sf_openrouter", ""),
+          elevenlabs: getStore("sf_elevenlabs", ""),
+          pixabay: getStore("sf_pixabay", ""),
+          workerUrl: getStore("sf_worker_url", ""),
+          emailHook: getStore("sf_email_hook", "")
+        },
+        updatedAt: Date.now()
+      };
+      const badge = document.getElementById("syncStatusBadge");
+      badge.textContent = "⏳ Syncing...";
+      try {
+        const res = await fetch(`${base}/shortsforge_config.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        badge.textContent = "● Cloud Synced";
+        showToast("☁️ Live config synced to Firebase!");
+      } catch (_err) {
+        badge.textContent = "● Local Saved";
+        showToast("⚠️ Cloud sync failed (saved locally). Check Firebase rules.");
+      }
+    }
+
+    async function pullConfigFromCloud() {
+      const base = (document.getElementById("cfgFirebaseUrl").value || DEFAULT_FIREBASE).trim().replace(/\/+$/, "");
+      try {
+        const res = await fetch(`${base}/shortsforge_config.json`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data) {
+          if (data.keys) {
+            if (data.keys.openrouter !== undefined) setStore("sf_openrouter", data.keys.openrouter);
+            if (data.keys.elevenlabs !== undefined) setStore("sf_elevenlabs", data.keys.elevenlabs);
+            if (data.keys.pixabay !== undefined) setStore("sf_pixabay", data.keys.pixabay);
+            if (data.keys.workerUrl !== undefined) setStore("sf_worker_url", data.keys.workerUrl);
+            if (data.keys.emailHook !== undefined) setStore("sf_email_hook", data.keys.emailHook);
+          }
+          const { keys, ...rest } = data;
+          saveAdminConfig({ ...getAdminConfig(), ...rest });
+          loadAllFields();
+          renderOverview();
+          document.getElementById("syncStatusBadge").textContent = "● Cloud Pulled";
+          showToast("⬇️ Pulled live config from Firebase!");
+        } else {
+          showToast("ℹ️ No cloud config found yet.");
+        }
+      } catch (_err) {
+        showToast("⚠️ Could not pull from Firebase.");
+      }
+    }
+
+    document.getElementById("btnPushCloud").addEventListener("click", pushConfigToCloud);
+    document.getElementById("btnPushCloud2").addEventListener("click", pushConfigToCloud);
+    document.getElementById("btnPullCloud").addEventListener("click", pullConfigFromCloud);
+
+    // PIN & Backup
+    document.getElementById("btnUpdatePin").addEventListener("click", () => {
+      const np = document.getElementById("inpNewPin").value.trim();
+      if (np.length < 4) return showToast("⚠️ PIN must be at least 4 characters");
+      setStore("sf_admin_pin", np);
+      document.getElementById("inpNewPin").value = "";
+      showToast("🔐 Admin PIN updated!");
+    });
+
+    document.getElementById("btnExportBackup").addEventListener("click", () => {
+      const backup = {
+        config: getAdminConfig(),
+        keys: {
+          openrouter: getStore("sf_openrouter", ""),
+          elevenlabs: getStore("sf_elevenlabs", ""),
+          pixabay: getStore("sf_pixabay", ""),
+          workerUrl: getStore("sf_worker_url", ""),
+          emailHook: getStore("sf_email_hook", "")
+        },
+        users: getUsersDB()
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shortsforge_admin_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("⬇️ Backup JSON downloaded!");
+    });
+
+    window.addEventListener("load", () => {
+      loadAllFields();
+      renderOverview();
+    });
+  </script>
+</body>
+</html>
